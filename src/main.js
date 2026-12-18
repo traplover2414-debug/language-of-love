@@ -1,26 +1,88 @@
 import * as THREE from 'three';
-const phrases=['I love you','Te amo','Je t’aime','Ich liebe dich','Ti amo','Я тебя люблю','შენ მიყვარხარ','Seni seviyorum','愛してる','사랑해','我爱你','أحبك','मैं तुमसे प्यार करता हूँ','Σ’ αγαπώ','Eu te amo','Ik hou van jou','Volim te','Kocham cię','Nakupenda','Mahal kita','Aroha ahau ki a koe','Tá grá agam duit','Maite zaitut','T’estimo','Szeretlek','Te iubesc','Miluji tě','Ngiyakuthanda','Mo nifẹ rẹ','دوستت دارم','אני אוהב אותך','Anh yêu em','Aku cinta kamu','Ndagukunda','Rwy’n dy garu di','Eg elski teg'];
-const TOTAL=22186,stage=document.querySelector('#stage'),countEl=document.querySelector('#count');
+const words=['I LOVE YOU','TE AMO','JE T’AIME','ICH LIEBE DICH','TI AMO','Я ТЕБЯ ЛЮБЛЮ','შენ მიყვარხარ','SENI SEVIYORUM','愛してる','사랑해','我爱你','أحبك','Σ’ΑΓΑΠΩ','EU TE AMO','IK HOU VAN JOU','VOLIM TE','KOCHAM CIĘ','TE QUIERO','MAHAL KITA','NAKUPENDA','NGIYAKUTHANDA','T’ESTIMO','SARANGHAE','MOHABBATAM','AŠ TAVE MYLIU','MINÄ RAKASTAN SINUA'];
+const TOTAL=22186,stage=document.querySelector('#stage'),counter=document.querySelector('#count');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x070309);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(0,.8,8.7);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff,.8));const pinkLight=new THREE.PointLight(0xff9bc8,2.4,18);pinkLight.position.set(-2,3,5);scene.add(pinkLight);const greenLight=new THREE.PointLight(0x72e8ad,1.4,14);greenLight.position.set(1,-2,3);scene.add(greenLight);
-const atlas=document.createElement('canvas');atlas.width=2048;atlas.height=2048;const ac=atlas.getContext('2d');ac.clearRect(0,0,2048,2048);ac.textAlign='center';ac.textBaseline='middle';
-for(let i=0;i<64;i++){const word=phrases[i%phrases.length];ac.font=(word.length>15?'500 27px':'600 34px')+' sans-serif';ac.fillStyle='#fff';ac.shadowColor='#fff';ac.shadowBlur=3;ac.fillText(word,(i%8)*256+128,Math.floor(i/8)*256+128,230);}
-const texture=new THREE.CanvasTexture(atlas);texture.colorSpace=THREE.SRGBColorSpace;
-const positions=new Float32Array(TOTAL*3),scatter=new Float32Array(TOTAL*3),uvs=new Float32Array(TOTAL*2),colors=new Float32Array(TOTAL*3),sizes=new Float32Array(TOTAL);
-let seed=2417;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}function range(a,b){return a+rnd()*(b-a)}
-function point(i,x,y,z,type){let j=i*3;positions[j]=x;positions[j+1]=y;positions[j+2]=z;scatter[j]=range(-7,7);scatter[j+1]=range(-6,6);scatter[j+2]=range(-5,5);let cell=Math.floor(rnd()*64);uvs[i*2]=(cell%8)/8;uvs[i*2+1]=Math.floor(cell/8)/8;let c=type==='stem'||type==='leaf'?new THREE.Color().setHSL(type==='stem'?.39:.33,.7,range(.43,.68)):type==='core'?new THREE.Color().setHSL(.12,.9,range(.52,.75)):new THREE.Color().setHSL(.92+range(-.04,.04),.56,range(.54,.78));colors[j]=c.r;colors[j+1]=c.g;colors[j+2]=c.b;sizes[i]=range(8,13)}
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);
+camera.position.set(0,6.7,7.8);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.95));
+const pink=new THREE.PointLight(0xff9bc8,2.4,18);pink.position.set(-2,4,5);scene.add(pink);
+const green=new THREE.PointLight(0x72e8ad,1.2,12);green.position.set(1,-2,3);scene.add(green);
+
+// Each particle is a tiny text tile. The atlas contains repeated love messages,
+// and the flower is sampled as curved, overlapping petal surfaces.
+const atlas=document.createElement('canvas');atlas.width=2048;atlas.height=2048;
+const ac=atlas.getContext('2d');ac.clearRect(0,0,2048,2048);ac.textAlign='center';ac.textBaseline='middle';
+for(let i=0;i<64;i++){const w=words[i%words.length],x=(i%8)*256+128,y=Math.floor(i/8)*256+128;
+ ac.font=(w.length>13?'500 27px':'600 36px')+' Arial,sans-serif';ac.fillStyle='#fff';ac.shadowColor='#fff';ac.shadowBlur=2;ac.fillText(w,x,y,238);}
+const atlasTexture=new THREE.CanvasTexture(atlas);atlasTexture.colorSpace=THREE.SRGBColorSpace;
+let seed=11722;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const range=(a,b)=>a+random()*(b-a);
+const pos=new Float32Array(TOTAL*3),scatter=new Float32Array(TOTAL*3),uv=new Float32Array(TOTAL*2),rgb=new Float32Array(TOTAL*3),sizes=new Float32Array(TOTAL);
+function put(i,x,y,z,type='petal'){
+ const j=i*3;pos[j]=x;pos[j+1]=y;pos[j+2]=z;
+ scatter[j]=range(-7,7);scatter[j+1]=range(-5,5);scatter[j+2]=range(-7,7);
+ const tile=Math.floor(random()*64);uv[i*2]=(tile%8)/8;uv[i*2+1]=Math.floor(tile/8)/8;
+ let color;
+ if(type==='stem'||type==='leaf')color=new THREE.Color().setHSL(type==='stem'?.39:.34,.72,range(.42,.66));
+ else if(type==='center')color=new THREE.Color().setHSL(.92,.56,range(.58,.78));
+ else color=new THREE.Color().setHSL(.93+range(-.035,.035),.48,range(.52,.75));
+ rgb[j]=color.r;rgb[j+1]=color.g;rgb[j+2]=color.b;
+ sizes[i]=type==='stem'?range(8,12):range(9,15);
+}
 let n=0;
-const rings=[{count:3600,r:1.55,w:.72,z:0},{count:3400,r:1.28,w:.70,z:.12},{count:3000,r:1.02,w:.63,z:.25},{count:2700,r:.78,w:.54,z:.39},{count:2200,r:.53,w:.43,z:.52}];
-for(const ring of rings)for(let k=0;k<ring.count;k++){let petal=Math.floor(rnd()*9),along=range(.02,1),across=range(-1,1),angle=petal*Math.PI*2/9+across*.42+range(-.025,.025),width=ring.w*Math.pow(Math.sin(Math.PI*along),.72),rad=ring.r*along+width*across*.55,x=Math.cos(angle)*rad,y=Math.sin(angle)*rad*.72+.35,cup=ring.z+Math.sin(along*Math.PI)*.24+Math.pow(Math.abs(across),1.7)*.14+Math.sin(angle*3+along*8)*.045;point(n++,x,y,cup,'bloom')}
-while(n<TOTAL-2100){let a=range(0,Math.PI*2),r=Math.sqrt(rnd())*.27;point(n++,Math.cos(a)*r,.35+Math.sin(a)*r,.7+range(-.08,.12),'core')}
-while(n<TOTAL){if(n<TOTAL-1300){let t=range(0,1);point(n++,.04*Math.sin(t*4),.15-t*2.7,0,'stem')}else{let side=rnd()<.5?-1:1,t=range(0,1),v=range(-1,1);point(n++,side*(.08+t*1.15),-1-t*.52+v*.22,.05+Math.sin(t*Math.PI)*.13,'leaf')}}
-const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));geo.setAttribute('aScatter',new THREE.BufferAttribute(scatter,3));geo.setAttribute('aUv',new THREE.BufferAttribute(uvs,2));geo.setAttribute('aColor',new THREE.BufferAttribute(colors,3));geo.setAttribute('aSize',new THREE.BufferAttribute(sizes,1));
-const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:{value:0},uForm:{value:0},uAtlas:{value:texture},uViewport:{value:new THREE.Vector2(innerWidth,innerHeight)}},vertexShader:`attribute vec3 aScatter;attribute vec2 aUv;attribute vec3 aColor;attribute float aSize;uniform float uTime,uForm;uniform vec2 uViewport;varying vec2 vUv;varying vec3 vColor;void main(){vec3 p=mix(aScatter,position,uForm);p+=vec3(sin(uTime*.7+position.y*2.)*.012,cos(uTime*.6+position.x*2.)*.012,sin(uTime+position.z*3.)*.01);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*(uViewport.y/850.)*(7.5/-mv.z),2.,24.);vUv=aUv;vColor=aColor;}`,fragmentShader:`uniform sampler2D uAtlas;varying vec2 vUv;varying vec3 vColor;void main(){vec2 uv=vUv+gl_PointCoord/8.;vec4 tex=texture2D(uAtlas,uv);if(tex.a<.08)discard;gl_FragColor=vec4(vColor*tex.rgb,tex.a*.94);}`});
-const bloom=new THREE.Points(geo,mat);scene.add(bloom);
-let down=false,px=0,py=0,rotY=0,rotX=-.12,targetY=0,targetX=-.12,zoom=8.7;
-renderer.domElement.addEventListener('pointerdown',e=>{down=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;targetY+=(e.clientX-px)*.006;targetX+=(e.clientY-py)*.005;px=e.clientX;py=e.clientY});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointercancel',()=>down=false);
-addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.004,5.8,13)},{passive:true});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);mat.uniforms.uViewport.value.set(innerWidth,innerHeight)});
-const clock=new THREE.Clock();let elapsed=0;function animate(){requestAnimationFrame(animate);elapsed+=Math.min(clock.getDelta(),.05);mat.uniforms.uTime.value=elapsed;mat.uniforms.uForm.value=THREE.MathUtils.smoothstep(elapsed,1,7.2);targetY+=Math.sin(elapsed*.15)*.0004;rotY+=(targetY-rotY)*.035;rotX+=(targetX-rotX)*.035;bloom.rotation.set(rotX,rotY,0);camera.position.z+=(zoom-camera.position.z)*.04;countEl.innerHTML=Math.floor(TOTAL*THREE.MathUtils.smoothstep(elapsed,1,7.2)).toLocaleString()+' <small>/ 22,186</small>';renderer.render(scene,camera)}animate();
+// Nine broad petals, built as thousands of text points on each curved surface.
+// The outer layers are wider and flatter; inner layers curl upward into the bowl.
+const layers=[
+ {petals:9,count:3900,length:2.55,width:1.04,base:0.02,curl:.12},
+ {petals:9,count:3400,length:2.18,width:.94,base:.10,curl:.22},
+ {petals:9,count:3000,length:1.78,width:.82,base:.19,curl:.36},
+ {petals:8,count:2600,length:1.38,width:.68,base:.29,curl:.52},
+ {petals:7,count:2100,length:1.02,width:.52,base:.39,curl:.68}
+];
+for(const L of layers){
+ for(let k=0;k<L.count;k++){
+  const petal=Math.floor(random()*L.petals),u=range(.015,1),v=range(-1,1);
+  const a=petal*Math.PI*2/L.petals+v*.32+range(-.018,.018);
+  const halfWidth=L.width*Math.pow(Math.sin(Math.PI*u),.68);
+  const side=v*halfWidth;
+  const r=.10+u*L.length;
+  const x=Math.cos(a)*r-Math.sin(a)*side;
+  const z=Math.sin(a)*r+Math.cos(a)*side;
+  const y=L.base+Math.pow(u,1.5)*.11+Math.pow(Math.abs(v),1.6)*L.curl+
+    Math.sin(u*11+petal)*.035+Math.cos(v*3)*.025;
+  put(n++,x,y,z,'petal');
+ }
+}
+// Dense center made of short glowing pink text strokes.
+while(n< TOTAL-1900){const a=range(0,Math.PI*2),r=Math.sqrt(random())*.43;put(n++,Math.cos(a)*r,.78+range(-.05,.08),Math.sin(a)*r,'center');}
+// Stem extends down from the flower; leaves sweep out to both sides.
+while(n<TOTAL){
+ if(n<TOTAL-1200){const t=range(0,1);put(n++,.035*Math.sin(t*4),-.08-t*1.9,-.08,'stem');}
+ else {const side=random()<.5?-1:1,t=range(0,1),v=range(-1,1);put(n++,side*(.06+t*1.12),-.42+Math.sin(t*Math.PI)*.17+v*.12,-.25-t*.38,'leaf');}
+}
+const geometry=new THREE.BufferGeometry();
+geometry.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geometry.setAttribute('aScatter',new THREE.BufferAttribute(scatter,3));
+geometry.setAttribute('aUv',new THREE.BufferAttribute(uv,2));
+geometry.setAttribute('aColor',new THREE.BufferAttribute(rgb,3));
+geometry.setAttribute('aSize',new THREE.BufferAttribute(sizes,1));
+const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:{value:0},uForm:{value:0},uAtlas:{value:atlasTexture},uViewport:{value:new THREE.Vector2(innerWidth,innerHeight)}},
+vertexShader:`attribute vec3 aScatter;attribute vec2 aUv;attribute vec3 aColor;attribute float aSize;uniform float uTime,uForm;uniform vec2 uViewport;varying vec2 vUv;varying vec3 vColor;void main(){vec3 p=mix(aScatter,position,uForm);p+=vec3(sin(uTime*.55+position.z*2.)*.012,cos(uTime*.7+position.x*2.)*.01,sin(uTime*.6+position.z*3.)*.012);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*(uViewport.y/850.)*(8.5/-mv.z),3.,26.);vUv=aUv;vColor=aColor;}`,
+fragmentShader:`uniform sampler2D uAtlas;varying vec2 vUv;varying vec3 vColor;void main(){vec2 uv=vUv+gl_PointCoord/8.;vec4 tex=texture2D(uAtlas,uv);if(tex.a<.10)discard;gl_FragColor=vec4(vColor*tex.rgb,tex.a*.98);}`});
+const flower=new THREE.Points(geometry,material);scene.add(flower);
+// Fine dust adds depth without replacing the typography.
+const dustGeo=new THREE.BufferGeometry(),dustPos=new Float32Array(500*3);
+for(let i=0;i<500;i++){dustPos[i*3]=range(-5,5);dustPos[i*3+1]=range(-1,3);dustPos[i*3+2]=range(-5,5);}
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
+scene.add(new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xf2a9cb,size:.012,transparent:true,opacity:.45})));
+let dragging=false,lastX=0,lastY=0,rx=0,rz=0,targetX=0,targetZ=0,zoom=1;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;targetZ+=(e.clientX-lastX)*.006;targetX+=(e.clientY-lastY)*.004;lastX=e.clientX;lastY=e.clientY});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+renderer.domElement.addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom-e.deltaY*.001,.72,1.35)},{passive:true});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);material.uniforms.uViewport.value.set(innerWidth,innerHeight)});
+const clock=new THREE.Clock();let time=0;
+function animate(){requestAnimationFrame(animate);time+=Math.min(clock.getDelta(),.05);material.uniforms.uTime.value=time;const form=THREE.MathUtils.smoothstep(time,1,7);material.uniforms.uForm.value=form;rx+=(targetX+Math.sin(time*.16)*.025-rx)*.025;rz+=(targetZ+Math.sin(time*.12)*.035-rz)*.025;flower.rotation.set(rx,0,rz);camera.position.set(0,6.7/zoom,7.8/zoom);camera.lookAt(0,0,0);counter.innerHTML=Math.floor(TOTAL*form).toLocaleString()+' <small>/ 22,186</small>';renderer.render(scene,camera);}
+animate();
