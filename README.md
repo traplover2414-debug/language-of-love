@@ -1,15 +1,15 @@
 # Language of Love
 
-A standalone Three.js generative flower made from 22,186 multilingual text particles. The bloom is built as layered, cupped petals with a green stem and leaves. Particles assemble from a scattered field and the flower can be rotated by dragging and zoomed with the mouse wheel.
+This deployment uses the creator's self-contained standalone build of **love-words-flower**.
 
-## Run locally
-Serve this folder over HTTP (ES modules do not run reliably from file://):
+- Original project: https://github.com/Argupta99/creative-code-reels/tree/main/love-words-flower
+- Original standalone source: https://github.com/Argupta99/creative-code-reels/blob/main/love-words-flower/love-flower-standalone.html
+- Creator: Argupta99
 
-```bash
-python -m http.server 8000
-```
+The original project describes a cinematic typographic flower made from approximately 23,000 sentences meaning “I love you” in 117 languages. Text forms the petals, stem, leaves and spiral center; the flower grows from a bud, opens layer by layer, and can be explored with camera controls.
 
-Open http://localhost:8000.
+This repository preserves creator attribution. The original project's package metadata declares ISC; consult the upstream repository for its current license and terms before redistributing or modifying the source.
 
-## GitHub Pages
-In repository Settings → Pages, select **Deploy from a branch**, choose **main** and **/(root)**, then save. The site uses Three.js from jsDelivr and Google Fonts. The on-screen language counter follows the visual reference; the current animation cycles a curated set of multilingual phrases rather than claiming a verified translation in every one of 117 languages.
+## Deployment
+
+This repository publishes the standalone HTML through GitHub Pages.
